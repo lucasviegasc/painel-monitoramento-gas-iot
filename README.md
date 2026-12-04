@@ -3,6 +3,8 @@
 <h1 align="center">BALANÇA SINALIZADORA</h1>
 <p align="center"><strong>Projeto de IoT - Informática 2025</strong><br>Instituto Federal do Pará — Campus Bragança</p>
 
+https://lucasviegasc.github.io/painel-monitoramento-gas-iot/
+
 ## Descrição
 Sistema de monitoramento de peso com Internet das Coisas: um ESP32 lê uma célula de carga sob a maquete de um botijão de gás e envia os dados por MQTT a um aplicativo web instalável (PWA). Projeto destinado à exposição no SIEPE (Seminário Integrado de Ensino, Pesquisa, Extensão e Inovação) do IFPA.
 
@@ -75,12 +77,6 @@ Tópico principal `ifpa/balanca/gas/telemetria` (JSON) e `ifpa/balanca/gas/conex
 
 ## Publicação no GitHub Pages
 Settings → Pages → *Deploy from a branch* → `main` / `(root)`. [Passo a passo](docs/instalacao.md#publicar-no-github-pages).
-
-## O que falta fornecer
-- [ ] Logomarca oficial em `assets/images/logo-ifpa.jpg` (o arquivo atual é um aviso).
-- [ ] Broker MQTT, credenciais e certificado.
-- [ ] Dados do Wi-Fi.
-- [ ] Compilação e teste do firmware na placa e calibração física.
 
 ## Testes realizados
 Regras de negócio (Node), interface em larguras de 320 a 1366 px no Chromium, demonstração, alertas, CSV, MQTT com broker local e mensagens de teste, manifest/instalabilidade e recarga offline. **Não testados:** hardware, broker na nuvem, aparelhos físicos, Safari/Firefox e o site já publicado no GitHub Pages.
