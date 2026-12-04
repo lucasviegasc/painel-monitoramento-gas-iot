@@ -1,0 +1,6 @@
+esp32/config.h
+**/config.h
+node_modules/
+.DS_Store
+Thumbs.db
+*.zip

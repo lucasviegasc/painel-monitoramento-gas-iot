@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Balança Sinalizadora — IFPA Campus Bragança</title>
+  <meta name="description" content="Monitoramento de peso com IoT (ESP32, HX711 e MQTT). Projeto de Informática 2025 do IFPA Campus Bragança.">
+  <meta name="theme-color" content="#0b2e4f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Balança">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="assets/images/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div id="carregamento" class="carregamento" role="status">
+    <img class="logo-ifpa" src="assets/images/logo-ifpa.jpg" alt="Logomarca do IFPA Campus Bragança">
+    <strong>Balança Sinalizadora</strong>
+    <span class="barra" aria-hidden="true"></span>
+    <small>Carregando…</small>
+  </div>
+
+  <header class="topo">
+    <img class="logo-ifpa" src="assets/images/logo-ifpa.jpg" alt="Logomarca do IFPA Campus Bragança">
+    <div class="marca">
+      <h1>Balança Sinalizadora</h1>
+      <p>IFPA · Campus Bragança</p>
+    </div>
+    <div id="conexao" class="conexao" data-estado="neutro" role="status"><i></i><span id="conexao-texto">Iniciando</span></div>
+    <button type="button" class="botao-icone" data-abrir-config aria-label="Configurações MQTT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button>
+  </header>
+
+  <nav class="menu" aria-label="Navegação principal"><a href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg><span>Início</span></a><a href="#monitoramento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="m7 15 4-5 3 3 5-7"/></svg><span>Monitor</span></a><a href="#dispositivos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Dispositivos</span></a><a href="#alertas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span>Alertas</span><b class="selo" id="selo-alertas" hidden></b></a><a href="#sobre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>Sobre</span></a></nav>
+
+  <main>
+    <div class="modos" role="group" aria-label="Fonte dos dados">
+      <button type="button" id="modo-demo" aria-pressed="true">Demonstração</button>
+      <button type="button" id="modo-mqtt" aria-pressed="false">ESP32 via MQTT</button>
+    </div>
+    <p id="faixa-modo" class="faixa-modo" data-modo="demo">MODO DEMONSTRAÇÃO — DADOS SIMULADOS</p>
+
+    <section id="tela-inicio" class="tela">
+      <h2 class="oculto">Início</h2>
+      <div id="aviso-baixo" class="aviso-baixo" role="alert" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><div><strong>Alerta: nível baixo</strong><span>O nível está em 15% ou menos. Verifique o botijão.</span></div>
+      </div>
+      <div id="painel-leitura" class="painel-leitura" data-status="SEM">
+        <article class="cartao leitor">
+          <h3>Peso atual</h3>
+          <p class="peso"><span id="peso">—</span><small>kg</small></p>
+          <p class="nota">Peso total sobre o sensor · referência de 5 kg</p>
+          <div class="percentual"><span><b id="percentual">—</b>%</span><small>nível estimado</small></div>
+          <p class="status" id="status-rotulo">SEM LEITURA</p>
+          <p class="status-descricao" id="status-descricao">Aguardando dados do sensor.</p>
+        </article>
+        <article class="cartao indicador">
+          <h3>Nível do botijão</h3>
+          <div class="medidor" id="medidor" role="img" aria-label="Indicador de nível sem leitura">
+            <div class="valvula"></div>
+            <div class="corpo"><div id="nivel-liquido" class="liquido"></div><span class="marca-nivel alto">90%</span><span class="marca-nivel baixo">15%</span></div>
+            <div class="base"></div><div class="plataforma"></div>
+          </div>
+          <ul class="legenda"><li class="l-alto">Alto 90–100%</li><li class="l-estavel">Estável 16–89%</li><li class="l-baixo">Baixo 0–15%</li></ul>
+        </article>
+      </div>
+      <p id="aviso-faixa" class="aviso-faixa" hidden></p>
+      <dl class="cartao resumo"><div><dt>Última atualização</dt><dd id="ultima">Nenhuma leitura recebida</dd></div><div><dt>Estado da conexão</dt><dd id="estado-sensor">Iniciando</dd></div></dl>
+
+      <section id="controles-demo" class="cartao demo" aria-labelledby="t-demo">
+        <h3 id="t-demo">Controles da demonstração</h3>
+        <label for="demo-faixa">Peso simulado (0 a 5 kg)</label>
+        <div class="linha-peso">
+          <input id="demo-faixa" type="range" min="0" max="5" step="0.01" value="3.2">
+          <input id="demo-numero" type="number" min="0" max="5" step="0.01" value="3.20" inputmode="decimal" aria-label="Peso simulado em quilogramas">
+        </div>
+        <div class="botoes">
+          <button type="button" id="demo-subir" class="botao" aria-pressed="false">▲ Aumentar</button>
+          <button type="button" id="demo-descer" class="botao" aria-pressed="false">▼ Diminuir</button>
+          <button type="button" id="demo-pausa" class="botao">Pausar</button>
+          <button type="button" id="demo-reiniciar" class="botao">Reiniciar</button>
+        </div>
+        <p class="subtitulo">Testar alertas</p>
+        <div class="botoes">
+          <button type="button" id="demo-queda" class="botao suave" aria-pressed="false">Queda de conexão</button>
+          <button type="button" id="demo-falha" class="botao suave">Falha de leitura</button>
+          <button type="button" id="demo-silencio" class="botao suave" aria-pressed="false">Parar envio</button>
+        </div>
+      </section>
+    </section>
+
+    <section id="tela-monitoramento" class="tela" hidden>
+      <h2>Monitoramento</h2>
+      <article class="cartao">
+        <div class="cabecalho-cartao"><h3>Variação nesta sessão</h3>
+          <div class="alternar" role="group" aria-label="Grandeza do gráfico"><button type="button" data-metrica="peso" aria-pressed="true">Peso</button><button type="button" data-metrica="percentual" aria-pressed="false">Nível</button></div>
+        </div>
+        <div class="area-grafico"><canvas id="grafico" role="img" aria-label="Gráfico das últimas leituras"></canvas><p id="grafico-vazio" class="vazio">Sem leituras nesta sessão.</p></div>
+        <p class="nota">Últimas 60 leituras, com horário de recebimento.</p>
+      </article>
+      <dl class="indicadores"><div><dt>Tendência (10 leituras)</dt><dd id="tendencia">—</dd></div><div><dt>Variação recente</dt><dd id="variacao">—</dd></div><div><dt>Variação do nível</dt><dd id="variacao-nivel">—</dd></div><div><dt>Média</dt><dd id="media">—</dd></div><div><dt>Mínimo / máximo</dt><dd id="extremos">—</dd></div></dl>
+      <article class="cartao">
+        <div class="cabecalho-cartao"><h3>Histórico das medições</h3>
+          <select id="filtro" aria-label="Filtrar histórico por origem"><option value="todos">Todos os registros</option><option value="real">Somente reais</option><option value="simulado">Somente simulados</option></select>
+        </div>
+        <div class="botoes"><button type="button" id="exportar" class="botao primario">Exportar CSV</button><button type="button" id="limpar" class="botao perigo">Limpar histórico</button></div>
+        <div class="tabela"><table><thead><tr><th>Horário</th><th>Peso</th><th>Nível</th><th>Status</th><th>Origem</th></tr></thead><tbody id="historico-corpo"></tbody></table></div>
+        <p id="historico-vazio" class="vazio-bloco">Nenhum registro para este filtro.</p>
+        <p id="historico-total" class="nota"></p>
+        <p class="nota">Salvo apenas neste navegador. Um registro é criado quando o status muda, o peso varia 0,05 kg ou a cada 5 segundos.</p>
+      </article>
+    </section>
+
+    <section id="tela-dispositivos" class="tela" hidden>
+      <h2>Dispositivos</h2>
+      <div class="lista-dispositivos">
+        <button type="button" data-dispositivo="gas" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3H9z"/><rect x="5" y="6" width="14" height="15" rx="6"/><path d="M5 12h14"/></svg><strong>Botijão de gás</strong><small>Disponível</small></button>
+        <button type="button" data-dispositivo="agua" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg><strong>Caixa-d'água</strong><small>Em breve</small></button>
+        <button type="button" data-dispositivo="outros" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><strong>Outros dispositivos</strong><small>Em breve</small></button>
+      </div>
+      <article id="detalhe-gas" class="cartao detalhe">
+        <img src="assets/images/gas-cylinder.svg" alt="Ilustração do botijão sobre a plataforma de pesagem" width="140" height="180">
+        <div>
+          <h3>Informações do dispositivo</h3>
+          <dl class="ficha"><div><dt>Fonte atual</dt><dd id="info-origem"></dd></div><div><dt>Tópico</dt><dd id="info-topico"></dd></div><div><dt>Versão do firmware</dt><dd id="info-firmware"></dd></div><div><dt>Sinal Wi-Fi</dt><dd id="info-wifi"></dd></div><div><dt>Horário informado pelo sensor</dt><dd id="info-sensor-hora"></dd></div><div><dt>Controlador (projeto)</dt><dd>ESP32</dd></div><div><dt>Sensor (projeto)</dt><dd>Célula de carga 5 kg + HX711</dd></div><div><dt>Pinos iniciais</dt><dd>DOUT GPIO 3 · SCK GPIO 2</dd></div></dl>
+          <button type="button" class="botao primario" data-abrir-config>Configurar MQTT</button>
+        </div>
+      </article>
+      <article id="detalhe-futuro" class="cartao futuro" hidden aria-live="polite">
+        <h3 id="futuro-nome"></h3><p><strong>Dispositivo em desenvolvimento.</strong></p><p>Não há medições para este item nesta versão.</p>
+      </article>
+    </section>
+
+    <section id="tela-alertas" class="tela" hidden>
+      <h2>Alertas</h2>
+      <article class="cartao"><h3>Ativos agora</h3><ul id="alertas-ativos" class="alertas" aria-live="polite"></ul><p id="sem-ativos" class="vazio-bloco">Nenhum alerta ativo.</p></article>
+      <article class="cartao"><div class="cabecalho-cartao"><h3>Ocorrências anteriores</h3><button type="button" id="limpar-alertas" class="botao suave">Limpar</button></div><ul id="alertas-passados" class="alertas"></ul><p id="sem-passados" class="vazio-bloco">Nada registrado ainda.</p></article>
+      <p class="nota">Os alertas só são gerados enquanto o aplicativo está aberto.</p>
+    </section>
+
+    <section id="tela-sobre" class="tela" hidden>
+      <h2>Sobre o projeto</h2>
+      <article class="cartao institucional">
+        <img class="logo-ifpa" src="assets/images/logo-ifpa.jpg" alt="Logomarca do IFPA Campus Bragança">
+        <dl class="ficha"><div><dt>Nome</dt><dd>Balança Sinalizadora</dd></div><div><dt>Instituição</dt><dd>Instituto Federal do Pará</dd></div><div><dt>Campus</dt><dd>Bragança</dd></div><div><dt>Área</dt><dd>Informática</dd></div><div><dt>Ano</dt><dd>2025</dd></div><div><dt>Tecnologia</dt><dd>Internet das Coisas (IoT)</dd></div></dl>
+      </article>
+      <article class="cartao"><h3>Finalidade acadêmica</h3><p>Projeto de IoT desenvolvido para exposição no SIEPE (Seminário Integrado de Ensino, Pesquisa, Extensão e Inovação) do Instituto Federal do Pará. Ele mostra, em uma maquete, como um sensor físico pode enviar informações para uma interface digital em tempo quase real.</p></article>
+      <article class="cartao"><h3>Como funciona</h3>
+        <img class="diagrama" src="assets/images/illustrations/arquitetura.svg" alt="Fluxo: célula de carga, HX711, ESP32, broker MQTT e painel web">
+        <ol><li>A célula de carga, sob a maquete, se deforma levemente com o peso.</li><li>O HX711 amplifica e converte o sinal elétrico em números.</li><li>O ESP32 calcula a média de cinco leituras, o peso e o nível.</li><li>Os dados são publicados por MQTT, via Wi-Fi.</li><li>Este painel recebe as mensagens por WebSocket e se atualiza sozinho.</li></ol>
+      </article>
+      <article class="cartao"><h3>Componentes</h3><ul><li>Placa ESP32</li><li>Célula de carga de 5 kg</li><li>Módulo amplificador HX711</li><li>Estrutura e maquete do botijão</li></ul></article>
+      <article class="cartao atencao"><h3>Limitações importantes</h3><p>Esta montagem é uma maquete acadêmica e <strong>não é um equipamento certificado</strong> para monitorar botijões domésticos reais, nem detecta vazamentos de gás.</p><p>O valor exibido é o peso total sobre o sensor. Em um botijão real, o peso do recipiente (tara) precisa ser descontado antes de estimar o gás disponível.</p></article>
+      <article class="cartao"><h3>Instalar no celular</h3><p id="como-instalar">No Android (Chrome), use o botão abaixo ou o menu ⋮ e “Instalar app”. No iPhone (Safari), toque em Compartilhar e “Adicionar à Tela de Início”.</p><button type="button" id="instalar" class="botao primario" hidden>Instalar aplicativo</button></article>
+    </section>
+
+    <footer>Instituto Federal do Pará — Campus Bragança<br>Projeto de IoT · Informática 2025</footer>
+  </main>
+
+  <dialog id="dialogo-config" aria-labelledby="t-config">
+    <form id="form-mqtt" novalidate>
+      <h2 id="t-config">Configurações MQTT</h2>
+      <p class="nota">O navegador usa a porta <strong>WebSocket</strong> do broker, que é diferente da porta usada pelo ESP32.</p>
+      <label>Endereço do broker<input name="endereco" placeholder="somente nome ou IP" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <div class="dupla"><label>Protocolo<select name="protocolo"><option value="wss">wss (seguro)</option><option value="ws">ws (rede local)</option></select></label><label>Porta WebSocket<input name="porta" type="number" min="1" max="65535" inputmode="numeric"></label></div>
+      <label>Caminho WebSocket<input name="caminho" placeholder="/mqtt (depende do broker)" autocapitalize="none"></label>
+      <div class="dupla"><label>Usuário<input name="usuario" autocomplete="off" autocapitalize="none"></label><label>Senha<input name="senha" type="password" autocomplete="off"></label></div>
+      <label>Tópico de inscrição (telemetria)<input name="topico" autocapitalize="none" spellcheck="false"></label>
+      <label>Identificação do dispositivo<input name="dispositivo" autocapitalize="none" spellcheck="false"></label>
+      <p class="nota">A senha fica só nesta sessão do navegador e não é gravada no projeto.</p>
+      <p id="erro-config" class="erro" role="alert"></p>
+      <div class="botoes"><button type="submit" class="botao primario">Salvar e conectar</button><button type="button" id="fechar-config" class="botao">Cancelar</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript><p class="sem-js">Ative o JavaScript para usar a Balança Sinalizadora.</p></noscript>
+
+  <script src="js/vendor/chart.umd.min.js"></script>
+  <script src="js/vendor/mqtt.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/alerts.js"></script>
+  <script src="js/mqtt.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
