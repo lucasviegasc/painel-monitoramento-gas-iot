@@ -7,7 +7,7 @@ const ARQUIVOS = [
   './js/config.js', './js/storage.js', './js/alerts.js', './js/mqtt.js',
   './js/simulation.js', './js/charts.js', './js/dashboard.js', './js/app.js',
   './assets/fonts/sora.woff2', './assets/fonts/manrope.woff2',
-  './assets/images/logo-ifpa.jpg', './assets/images/gas-cylinder.svg',
+  './assets/images/ifpa-braganca.png', './assets/images/gas-cylinder.svg',
   './assets/images/icon-192.png', './assets/images/icon-512.png',
   './assets/images/icon-maskable-512.png', './assets/images/apple-touch-icon.png',
   './assets/images/illustrations/arquitetura.svg'
