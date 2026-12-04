@@ -15,21 +15,6 @@ Com Node.js 18 ou superior: `node --test tests/*.test.js`
 ## Colocar a logomarca oficial
 Substitua `assets/images/logo-ifpa.jpg` pela imagem oficial do IFPA Campus Bragança, **com esse mesmo nome**, em formato JPG. Hoje o arquivo é apenas um aviso de "inserir logomarca".
 
-## Publicar no GitHub Pages
-1. Crie uma conta no GitHub e um repositório público, por exemplo `balanca-sinalizadora`.
-2. Envie o **conteúdo** da pasta (o `index.html` precisa ficar na raiz). Pelo terminal:
-   ```
-   git init
-   git add .
-   git commit -m "Primeira versão"
-   git branch -M main
-   git remote add origin https://github.com/SEU_USUARIO/balanca-sinalizadora.git
-   git push -u origin main
-   ```
-   Ou, pelo site: **Add file → Upload files** e arraste os arquivos e pastas.
-3. Em **Settings → Pages**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`.
-4. Aguarde alguns minutos e abra `https://SEU_USUARIO.github.io/balanca-sinalizadora/`.
-
 Arquivos que começam com ponto (`.gitignore`, `.nojekyll`) podem ficar ocultos no seu computador. Confira que `esp32/config.h` **não** foi enviado, principalmente no envio pelo site, que ignora o `.gitignore`.
 
 ## Instalar como aplicativo
