@@ -3,7 +3,7 @@
 <h1 align="center">BALANÇA SINALIZADORA</h1>
 <p align="center"><strong>Projeto de IoT - Informática 2025</strong><br>Instituto Federal do Pará — Campus Bragança</p>
 
-https://lucasviegasc.github.io/painel-monitoramento-gas-iot/
+<p align="center"> https://lucasviegasc.github.io/painel-monitoramento-gas-iot/</p>
 
 ## Descrição
 Sistema de monitoramento de peso com Internet das Coisas: um ESP32 lê uma célula de carga sob a maquete de um botijão de gás e envia os dados por MQTT a um aplicativo web instalável (PWA). Projeto destinado à exposição no SIEPE (Seminário Integrado de Ensino, Pesquisa, Extensão e Inovação) do IFPA.
