@@ -1,0 +1,18 @@
+.tela { animation: entrar .35s ease both; }
+.liquido { transition: transform .7s cubic-bezier(.3, .8, .3, 1); }
+.botao, .menu a, .lista-dispositivos button { transition: background-color .2s, transform .12s, border-color .2s; }
+.botao:active, .lista-dispositivos button:active { transform: scale(.97); }
+.aviso-baixo { animation: pulsar 1.6s ease-in-out infinite; }
+.conexao[data-estado=ok] i, .conexao[data-estado=aviso] i { animation: piscar 1.8s ease-in-out infinite; }
+.carregamento { transition: opacity .4s, visibility .4s; animation: sumir-seguranca .1s 8s forwards; }
+.carregamento.saiu { opacity: 0; visibility: hidden; }
+.barra { width: 140px; height: 5px; border-radius: 5px; background: linear-gradient(90deg, transparent, #19b8c4, transparent) 0 0 / 60% 100% no-repeat rgba(255,255,255,.15); animation: correr 1s linear infinite; }
+@keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pulsar { 50% { box-shadow: 0 0 0 7px rgba(201, 42, 53, .2); } }
+@keyframes piscar { 50% { opacity: .35; } }
+@keyframes correr { from { background-position: -150% 0; } to { background-position: 250% 0; } }
+@keyframes sumir-seguranca { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .tela, .aviso-baixo, .conexao i, .barra { animation: none !important; }
+  .liquido, .botao { transition: none; }
+}

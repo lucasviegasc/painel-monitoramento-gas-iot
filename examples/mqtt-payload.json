@@ -1,0 +1,8 @@
+{
+  "dispositivo": "balanca-gas-01",
+  "peso": 3.2,
+  "percentual": 64,
+  "status": "ESTAVEL",
+  "unidade": "kg",
+  "timestamp": "2025-01-01T12:00:00-03:00"
+}

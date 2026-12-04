@@ -1,0 +1,277 @@
+/*
+ * BALANÇA SINALIZADORA - Projeto de IoT - Informática 2025
+ * Instituto Federal do Pará (IFPA) - Campus Bragança
+ *
+ * ESP32 + célula de carga de 5 kg + HX711 -> MQTT
+ *
+ * Bibliotecas (Gerenciador de Bibliotecas da Arduino IDE):
+ *   - "HX711 Arduino Library", de Bogdan Necula (bogde)
+ *   - "PubSubClient", de Nick O'Leary
+ *
+ * Maquete acadêmica. Não é equipamento certificado para uso com gás real.
+ */
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <PubSubClient.h>
+#include <HX711.h>
+#include <time.h>
+
+#if !__has_include("config.h")
+  #error "Crie o arquivo config.h: copie config.example.h e preencha os seus dados."
+#endif
+#include "config.h"
+
+#define VERSAO_FIRMWARE "1.0.0"
+
+const char TOPICO_TELEMETRIA[] = TOPICO_BASE "/telemetria";
+const char TOPICO_CONEXAO[]    = TOPICO_BASE "/conexao";
+
+const unsigned long TEMPO_ESPERA_HX711_MS = 200;
+const unsigned long RECONEXAO_WIFI_MS     = 10000;
+const unsigned long RECONEXAO_MQTT_MS     = 5000;
+const unsigned long AVISO_FALHA_MS        = 5000;
+
+HX711 balanca;
+#if MQTT_USAR_TLS
+WiFiClientSecure clienteRede;
+#else
+WiFiClient clienteRede;
+#endif
+PubSubClient mqtt(clienteRede);
+
+float fatorCalibracao = FATOR_CALIBRACAO;
+bool zeroDefinido = false;
+unsigned long ultimoCiclo = 0;
+unsigned long ultimaTentativaWifi = 0;
+unsigned long ultimaTentativaMqtt = 0;
+unsigned long ultimoAvisoFalha = 0;
+
+// ------------------------------------------------------------ HX711
+// Faz "quantidade" leituras e calcula a média. Retorna false em caso de falha.
+bool lerMedia(int quantidade, long &media) {
+  long long soma = 0;
+  int zeros = 0;
+  for (int i = 0; i < quantidade; i++) {
+    if (!balanca.wait_ready_timeout(TEMPO_ESPERA_HX711_MS)) return false;  // HX711 não responde
+    long valor = balanca.read();
+    // Valores nos extremos de 24 bits indicam célula desligada ou ligação errada.
+    if (valor >= 8388607L || valor <= -8388608L) return false;
+    if (valor == 0 || valor == -1) zeros++;
+    soma += valor;
+    mqtt.loop();
+  }
+  if (zeros == quantidade) return false;   // linha de dados presa em um nível
+  media = (long)(soma / quantidade);
+  return true;
+}
+
+void iniciarSensor() {
+  balanca.begin(HX711_PINO_DOUT, HX711_PINO_SCK);
+  // Com pull-up, um HX711 desconectado nunca aparece como "pronto".
+  pinMode(HX711_PINO_DOUT, INPUT_PULLUP);
+  balanca.set_gain(128);
+}
+
+bool zerarBalanca() {
+  Serial.println(F("Zerando... mantenha a plataforma vazia e parada."));
+  long media;
+  if (!lerMedia(15, media)) {
+    Serial.println(F("Não foi possível zerar: HX711 sem leitura válida."));
+    return false;
+  }
+  balanca.set_offset(media);
+  zeroDefinido = true;
+  Serial.printf("Zero definido. Offset = %ld\n", media);
+  return true;
+}
+
+// Comandos pelo monitor serial:  t = zerar  |  c 1000 = calibrar com 1000 g sobre a plataforma
+void tratarSerial() {
+  if (!Serial.available()) return;
+  String comando = Serial.readStringUntil('\n');
+  comando.trim();
+  if (comando == "t") {
+    zerarBalanca();
+  } else if (comando.startsWith("c ")) {
+    float gramas = comando.substring(2).toFloat();
+    long media;
+    if (gramas <= 0 || gramas > PESO_MAXIMO_KG * 1000) {
+      Serial.println(F("Informe a massa conhecida em gramas (até 5000)."));
+    } else if (!zeroDefinido || !lerMedia(15, media)) {
+      Serial.println(F("Zere a balança e verifique o sensor antes de calibrar."));
+    } else {
+      float novo = (media - balanca.get_offset()) / gramas;
+      if (fabsf(novo) < 1.0f) {
+        Serial.println(F("Variação muito pequena. A massa está sobre a plataforma?"));
+      } else {
+        fatorCalibracao = novo;
+        Serial.printf("Novo fator: %.3f  -> copie para FATOR_CALIBRACAO em config.h\n", novo);
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------ Rede
+void manterWifi() {
+  if (WiFi.status() == WL_CONNECTED) return;
+  if (ultimaTentativaWifi != 0 && millis() - ultimaTentativaWifi < RECONEXAO_WIFI_MS) return;
+  ultimaTentativaWifi = millis();
+  Serial.println(F("Conectando ao Wi-Fi..."));
+  WiFi.disconnect();
+  WiFi.begin(WIFI_SSID, WIFI_SENHA);
+}
+
+void manterMqtt() {
+  if (WiFi.status() != WL_CONNECTED || mqtt.connected()) return;
+  if (strlen(MQTT_SERVIDOR) == 0) return;
+  if (ultimaTentativaMqtt != 0 && millis() - ultimaTentativaMqtt < RECONEXAO_MQTT_MS) return;
+  ultimaTentativaMqtt = millis();
+#if MQTT_USAR_TLS
+  // A validação do certificado precisa de data e hora corretas.
+  if (!MQTT_TLS_INSEGURO && time(nullptr) < 1700000000) {
+    Serial.println(F("Aguardando o relógio (NTP) para validar o certificado..."));
+    return;
+  }
+#endif
+  Serial.println(F("Conectando ao broker MQTT..."));
+  char idCliente[48];
+  snprintf(idCliente, sizeof(idCliente), "%s-%06llX", DISPOSITIVO_ID, ESP.getEfuseMac() & 0xFFFFFFULL);
+  const char *usuario = strlen(MQTT_USUARIO) ? MQTT_USUARIO : nullptr;
+  const char *senha   = strlen(MQTT_USUARIO) ? MQTT_SENHA : nullptr;
+  // "Última vontade": se o ESP32 cair, o broker publica "offline".
+  if (mqtt.connect(idCliente, usuario, senha, TOPICO_CONEXAO, 1, true, "offline")) {
+    Serial.println(F("MQTT conectado."));
+    mqtt.publish(TOPICO_CONEXAO, "online", true);
+  } else {
+    Serial.printf("Falha MQTT, código %d. Nova tentativa em breve.\n", mqtt.state());
+  }
+}
+
+// Preenche o texto com a data e hora; retorna false se o relógio ainda não foi ajustado.
+bool horaAtual(char *texto, size_t tamanho) {
+  time_t agora = time(nullptr);
+  if (agora < 1700000000) return false;
+  struct tm partes;
+  localtime_r(&agora, &partes);
+  char base[24];
+  strftime(base, sizeof(base), "%Y-%m-%dT%H:%M:%S", &partes);
+  snprintf(texto, tamanho, "%s%s", base, FUSO_TEXTO);
+  return true;
+}
+
+// ------------------------------------------------------------ Envio
+const char *classificar(int percentual) {
+  if (percentual >= 90) return "ALTO";
+  if (percentual <= 15) return "BAIXO";
+  return "ESTAVEL";
+}
+
+void publicarLeitura(float pesoBruto) {
+  float peso = constrain(pesoBruto, 0.0f, PESO_MAXIMO_KG);
+  int percentual = (int)lroundf(peso / PESO_MAXIMO_KG * 100.0f);
+  const char *status = classificar(percentual);
+
+  char quando[40] = "";
+  char campoHora[56] = "";
+  if (horaAtual(quando, sizeof(quando))) snprintf(campoHora, sizeof(campoHora), ",\"timestamp\":\"%s\"", quando);
+
+  // Valores um pouco negativos são enviados para o painel avisar que é preciso zerar.
+  float enviado = pesoBruto < -0.1f ? pesoBruto : peso;
+  char json[384];
+  snprintf(json, sizeof(json),
+    "{\"dispositivo\":\"%s\",\"peso\":%.3f,\"percentual\":%d,\"status\":\"%s\",\"unidade\":\"kg\","
+    "\"sobrecarga\":%s,\"rssi\":%d,\"firmware\":\"%s\"%s}",
+    DISPOSITIVO_ID, enviado, percentual, status,
+    pesoBruto > PESO_MAXIMO_KG ? "true" : "false", WiFi.RSSI(), VERSAO_FIRMWARE, campoHora);
+
+  Serial.println(json);
+  if (!mqtt.connected()) return;
+  if (!mqtt.publish(TOPICO_TELEMETRIA, json)) Serial.println(F("Falha ao publicar a telemetria."));
+#if PUBLICAR_TOPICOS_INDIVIDUAIS
+  char valor[16];
+  snprintf(valor, sizeof(valor), "%.3f", peso);
+  mqtt.publish(TOPICO_BASE "/peso", valor);
+  snprintf(valor, sizeof(valor), "%d", percentual);
+  mqtt.publish(TOPICO_BASE "/percentual", valor);
+  mqtt.publish(TOPICO_BASE "/status", status);
+#endif
+}
+
+void publicarFalha() {
+  if (ultimoAvisoFalha != 0 && millis() - ultimoAvisoFalha < AVISO_FALHA_MS) return;
+  ultimoAvisoFalha = millis();
+  Serial.println(F("ERRO: HX711 sem leitura válida. Verifique VCC, GND, DT, SCK e a célula de carga."));
+  if (mqtt.connected()) {
+    char json[160];
+    snprintf(json, sizeof(json),
+      "{\"dispositivo\":\"%s\",\"status\":\"FALHA_SENSOR\",\"erro\":\"HX711 sem leitura válida\"}", DISPOSITIVO_ID);
+    mqtt.publish(TOPICO_TELEMETRIA, json);
+  }
+  // Tenta recuperar o módulo.
+  balanca.power_down();
+  delay(2);
+  balanca.power_up();
+}
+
+// ------------------------------------------------------------ Programa principal
+void setup() {
+#if defined(CONFIG_IDF_TARGET_ESP32) && (HX711_PINO_DOUT == 3)
+  Serial.begin(115200, SERIAL_8N1, -1, 1);   // GPIO 3 ocupado pelo HX711: serial só transmite
+#else
+  Serial.begin(115200);
+#endif
+  Serial.setTimeout(50);
+  delay(500);
+  Serial.println(F("\nBalança Sinalizadora - IFPA Campus Bragança"));
+
+  iniciarSensor();
+  if (!balanca.wait_ready_timeout(2000)) Serial.println(F("HX711 não detectado. O sistema continuará tentando."));
+  else Serial.println(F("HX711 detectado."));
+
+  balanca.set_scale(fatorCalibracao);
+#if ZERAR_AO_LIGAR
+  delay(1500);            // estabilização
+  zerarBalanca();
+#else
+  balanca.set_offset(OFFSET_FIXO);
+  zeroDefinido = true;
+#endif
+
+  WiFi.mode(WIFI_STA);
+  configTime(FUSO_SEGUNDOS, 0, "pool.ntp.org", "time.nist.gov");
+
+#if MQTT_USAR_TLS
+  if (MQTT_TLS_INSEGURO) clienteRede.setInsecure();
+  else clienteRede.setCACert(MQTT_CERTIFICADO_CA);
+#endif
+  mqtt.setServer(MQTT_SERVIDOR, MQTT_PORTA);
+  mqtt.setBufferSize(512);
+  mqtt.setSocketTimeout(5);
+  if (strlen(MQTT_SERVIDOR) == 0) Serial.println(F("MQTT_SERVIDOR vazio: leituras apenas no monitor serial."));
+}
+
+void loop() {
+  manterWifi();
+  manterMqtt();
+  mqtt.loop();
+  tratarSerial();
+
+  if (millis() - ultimoCiclo < INTERVALO_MS) return;
+  ultimoCiclo = millis();
+
+  // Se o sensor não estava presente ao ligar, zera assim que aparecer.
+  if (!zeroDefinido) {
+    if (!zerarBalanca()) publicarFalha();
+    return;
+  }
+
+  long media;
+  if (!lerMedia(NUMERO_LEITURAS, media)) {
+    publicarFalha();
+    return;
+  }
+  long liquido = media - balanca.get_offset();
+  float pesoKg = (liquido / fatorCalibracao) / 1000.0f;
+  Serial.printf("Contagens (sem o zero): %ld\n", liquido);
+  publicarLeitura(pesoKg);
+}

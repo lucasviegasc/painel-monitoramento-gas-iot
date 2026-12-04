@@ -1,0 +1,39 @@
+/* Mobile First: o estilo base é o do celular. Aqui a tela é reorganizada. */
+@media (max-width: 390px) {
+  .conexao { padding: 6px; font-size: .66rem; }
+  .topo { gap: 7px; padding-inline: 10px; }
+  .topo .logo-ifpa { width: 38px; height: 38px; }
+  .marca h1 { font-size: .82rem; }
+  .menu a { font-size: .62rem; }
+  .dupla { grid-template-columns: 1fr; }
+}
+@media (min-width: 640px) {
+  .painel-leitura { grid-template-columns: 1.4fr 1fr; align-items: stretch; }
+  .leitor { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .resumo { grid-template-columns: 1fr 1.6fr; }
+  .indicadores { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .indicadores div:last-child { grid-column: auto; }
+  .ficha { grid-template-columns: 1fr 1fr; }
+  .detalhe { grid-template-columns: 160px 1fr; align-items: center; }
+  .institucional { grid-template-columns: 170px 1fr; align-items: center; }
+  .area-grafico { height: 320px; }
+  .peso { font-size: 5.6rem; }
+}
+/* Computador: o menu inferior vira uma barra lateral. */
+@media (min-width: 960px) {
+  :root { --lateral: 210px; }
+  .topo { padding-inline: 28px; }
+  .menu { top: 67px; right: auto; bottom: 0; width: var(--lateral); display: flex; flex-direction: column; gap: 6px; border-top: 0; border-right: 1px solid var(--borda); padding: 18px 12px; }
+  .menu a { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 14px; min-height: 50px; font-size: .88rem; }
+  .selo { position: static; margin-left: auto; }
+  main { margin-left: var(--lateral); max-width: 1150px; padding: 22px 32px 40px; }
+  .modos { max-width: 420px; }
+  .tela { gap: 18px; }
+  #tela-inicio { grid-template-columns: minmax(0, 1fr); }
+  .peso { font-size: 7rem; }
+  #tela-alertas, #tela-sobre { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  #tela-alertas > h2, #tela-alertas > p, #tela-sobre > h2, #tela-sobre > .institucional { grid-column: 1 / -1; }
+  .toast { bottom: 24px; }
+}
+@media (min-width: 1400px) { main { margin-left: max(var(--lateral), calc((100vw - 1150px) / 2)); } }
+@media (hover: hover) { .botao:hover, .lista-dispositivos button:hover { border-color: var(--turquesa-forte); } .menu a:hover { background: var(--fundo); } }
