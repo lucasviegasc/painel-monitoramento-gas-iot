@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/images/logo-ifpa.jpg" alt="IFPA Campus Bragança" width="180"></p>
+<p align="center"><img src="assets/images/ifpa-braganca.png" alt="IFPA Campus Bragança" width="180"></p>
 
 <h1 align="center">BALANÇA SINALIZADORA</h1>
 <p align="center"><strong>Projeto de IoT - Informática 2025</strong><br>Instituto Federal do Pará — Campus Bragança</p>
