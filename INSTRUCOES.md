@@ -75,9 +75,6 @@ O fator 420 é inicial, não definitivo. Siga [docs/calibracao.md](docs/calibrac
 ## Comunicação MQTT
 Tópico principal `ifpa/balanca/gas/telemetria` (JSON) e `ifpa/balanca/gas/conexao`. Detalhes em [docs/mqtt.md](docs/mqtt.md).
 
-## Publicação no GitHub Pages
-Settings → Pages → *Deploy from a branch* → `main` / `(root)`. [Passo a passo](docs/instalacao.md#publicar-no-github-pages).
-
 ## Testes realizados
 Regras de negócio (Node), interface em larguras de 320 a 1366 px no Chromium, demonstração, alertas, CSV, MQTT com broker local e mensagens de teste, manifest/instalabilidade e recarga offline. **Não testados:** hardware, broker na nuvem, aparelhos físicos, Safari/Firefox e o site já publicado no GitHub Pages.
 
