@@ -5,6 +5,7 @@
   const $ = id => document.getElementById(id);
   const texto = (id, v) => { const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; };
   const kg = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
   const hora = ts => new Date(ts).toLocaleTimeString('pt-BR');
   const dataHora = ts => new Date(ts).toLocaleDateString('pt-BR') + ' ' + hora(ts);
   function el(tag, classe, conteudo) {
@@ -37,14 +38,14 @@
     const s = BS.STATUS[l.status];
     painel.dataset.status = l.status;
     painel.classList.toggle('antiga', antiga);
-    texto('peso', kg(l.peso)); texto('percentual', l.percentual);
+    texto('peso', kg(l.peso)); texto('percentual', pct(l.percentual));
     texto('status-rotulo', s.rotulo);
-    texto('status-descricao', antiga ? 'Última leitura conhecida (desatualizada).' : s.descricao);
+    texto('status-descricao', antiga ? 'Última leitura conhecida (desatualizada).' : s.descricao + (l.escalaAnterior ? ' Escala anterior convertida.' : ''));
     texto('ultima', dataHora(l.ts) + (l.origem === 'simulado' ? ' · simulado' : ' · via MQTT'));
     $('nivel-liquido').style.transform = 'scaleY(' + (l.percentual / 100) + ')';
     $('medidor').setAttribute('aria-label', 'Nível ' + l.percentual + ' por cento');
     $('aviso-baixo').hidden = l.status !== 'BAIXO';
-    const faixa = l.sobrecarga ? 'Leitura acima de 5 kg: valor limitado à referência. Retire o excesso para proteger a célula de carga.'
+    const faixa = l.sobrecarga ? 'Acima da escala de demonstração (300 g / 28 kg equivalentes). Valor limitado.'
       : l.abaixoDeZero ? 'Leitura negativa: zere a balança com a plataforma vazia.' : '';
     texto('aviso-faixa', faixa); $('aviso-faixa').hidden = !faixa;
   }
@@ -58,7 +59,7 @@
       rotulo = delta > 0.03 ? '↗ Subindo' : delta < -0.03 ? '↘ Descendo' : '→ Estável';
       variacao = (delta > 0 ? '+' : '') + kg(delta) + ' kg';
       const dn = pontos[pontos.length - 1].percentual - pontos[0].percentual;
-      nivel = (dn > 0 ? '+' : '') + dn + ' p.p.';
+      nivel = (dn > 0 ? '+' : '') + pct(dn) + ' p.p.';
     }
     texto('tendencia', rotulo); texto('variacao', variacao); texto('variacao-nivel', nivel);
     texto('media', pontos.length ? kg(pontos.reduce((a, p) => a + p.peso, 0) / pontos.length) + ' kg' : '—');
@@ -74,8 +75,8 @@
       const quando = el('td');
       quando.append(el('strong', '', hora(r.ts)), el('small', '', new Date(r.ts).toLocaleDateString('pt-BR')));
       const st = el('td'); st.append(el('span', 'etiqueta st-' + r.status, BS.STATUS[r.status] ? BS.STATUS[r.status].rotulo.replace('NÍVEL ', '') : r.status));
-      const or = el('td'); or.append(el('span', 'etiqueta or-' + r.origem, r.origem === 'simulado' ? 'Simulado' : 'Real'));
-      tr.append(quando, el('td', 'num', kg(r.peso) + ' kg'), el('td', 'num', r.percentual + '%'), st, or);
+      const or = el('td'); or.append(el('span', 'etiqueta or-' + r.origem, (r.origem === 'simulado' ? 'Simulado' : 'Real') + (r.escalaAnterior ? ' · escala anterior' : '')));
+      tr.append(quando, el('td', 'num', kg(r.peso) + ' kg'), el('td', 'num', pct(r.percentual) + '%'), st, or);
       corpo.append(tr);
     });
     $('historico-vazio').hidden = registros.length > 0;
@@ -106,3 +107,4 @@
 
   BS.painel = { $, texto, conexao, leitura, tendencia, historico, alertas, kg, hora };
 })(window);
+

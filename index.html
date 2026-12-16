@@ -45,13 +45,13 @@
     <section id="tela-inicio" class="tela">
       <h2 class="oculto">Início</h2>
       <div id="aviso-baixo" class="aviso-baixo" role="alert" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><div><strong>Alerta: nível baixo</strong><span>O nível está em 15% ou menos. Verifique o botijão.</span></div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><div><strong>Alerta: nível baixo</strong><span>O nível está abaixo de 16%. Verifique a miniatura.</span></div>
       </div>
       <div id="painel-leitura" class="painel-leitura" data-status="SEM">
         <article class="cartao leitor">
-          <h3>Peso atual</h3>
+          <h3>Peso equivalente</h3>
           <p class="peso"><span id="peso">—</span><small>kg</small></p>
-          <p class="nota">Peso total sobre o sensor · referência de 5 kg</p>
+          <p class="nota">Escala demonstrativa: 300 g na maquete = 28 kg no painel.</p>
           <div class="percentual"><span><b id="percentual">—</b>%</span><small>nível estimado</small></div>
           <p class="status" id="status-rotulo">SEM LEITURA</p>
           <p class="status-descricao" id="status-descricao">Aguardando dados do sensor.</p>
@@ -60,10 +60,10 @@
           <h3>Nível do botijão</h3>
           <div class="medidor" id="medidor" role="img" aria-label="Indicador de nível sem leitura">
             <div class="valvula"></div>
-            <div class="corpo"><div id="nivel-liquido" class="liquido"></div><span class="marca-nivel alto">90%</span><span class="marca-nivel baixo">15%</span></div>
+            <div class="corpo"><div id="nivel-liquido" class="liquido"></div><span class="marca-nivel alto">90%</span><span class="marca-nivel baixo">16%</span></div>
             <div class="base"></div><div class="plataforma"></div>
           </div>
-          <ul class="legenda"><li class="l-alto">Alto 90–100%</li><li class="l-estavel">Estável 16–89%</li><li class="l-baixo">Baixo 0–15%</li></ul>
+          <ul class="legenda"><li class="l-alto">Alto: &gt;90%</li><li class="l-estavel">Estável: 16–90%</li><li class="l-baixo">Baixo: &lt;16%</li></ul>
         </article>
       </div>
       <p id="aviso-faixa" class="aviso-faixa" hidden></p>
@@ -71,10 +71,10 @@
 
       <section id="controles-demo" class="cartao demo" aria-labelledby="t-demo">
         <h3 id="t-demo">Controles da demonstração</h3>
-        <label for="demo-faixa">Peso simulado (0 a 5 kg)</label>
+        <label for="demo-faixa">Peso equivalente simulado (0 a 28 kg)</label>
         <div class="linha-peso">
-          <input id="demo-faixa" type="range" min="0" max="5" step="0.01" value="3.2">
-          <input id="demo-numero" type="number" min="0" max="5" step="0.01" value="3.20" inputmode="decimal" aria-label="Peso simulado em quilogramas">
+          <input id="demo-faixa" type="range" min="0" max="28" step="0.01" value="17.92">
+          <input id="demo-numero" type="number" min="0" max="28" step="0.01" value="17.92" inputmode="decimal" aria-label="Peso simulado em quilogramas">
         </div>
         <div class="botoes">
           <button type="button" id="demo-subir" class="botao" aria-pressed="false">▲ Aumentar</button>
@@ -106,10 +106,10 @@
           <select id="filtro" aria-label="Filtrar histórico por origem"><option value="todos">Todos os registros</option><option value="real">Somente reais</option><option value="simulado">Somente simulados</option></select>
         </div>
         <div class="botoes"><button type="button" id="exportar" class="botao primario">Exportar CSV</button><button type="button" id="limpar" class="botao perigo">Limpar histórico</button></div>
-        <div class="tabela"><table><thead><tr><th>Horário</th><th>Peso</th><th>Nível</th><th>Status</th><th>Origem</th></tr></thead><tbody id="historico-corpo"></tbody></table></div>
+        <div class="tabela"><table><thead><tr><th>Horário</th><th>Peso equivalente</th><th>Nível</th><th>Status</th><th>Origem</th></tr></thead><tbody id="historico-corpo"></tbody></table></div>
         <p id="historico-vazio" class="vazio-bloco">Nenhum registro para este filtro.</p>
         <p id="historico-total" class="nota"></p>
-        <p class="nota">Salvo apenas neste navegador. Um registro é criado quando o status muda, o peso varia 0,05 kg ou a cada 5 segundos.</p>
+        <p class="nota">Salvo apenas neste navegador. Um registro é criado quando o status muda, o peso equivalente varia 0,05 kg ou a cada 5 segundos. Registros da escala anterior são sinalizados e convertidos proporcionalmente.</p>
       </article>
     </section>
 
@@ -124,7 +124,7 @@
         <img src="assets/images/gas-cylinder.svg" alt="Ilustração do botijão sobre a plataforma de pesagem" width="140" height="180">
         <div>
           <h3>Informações do dispositivo</h3>
-          <dl class="ficha"><div><dt>Fonte atual</dt><dd id="info-origem"></dd></div><div><dt>Tópico</dt><dd id="info-topico"></dd></div><div><dt>Versão do firmware</dt><dd id="info-firmware"></dd></div><div><dt>Sinal Wi-Fi</dt><dd id="info-wifi"></dd></div><div><dt>Horário informado pelo sensor</dt><dd id="info-sensor-hora"></dd></div><div><dt>Controlador (projeto)</dt><dd>ESP32</dd></div><div><dt>Sensor (projeto)</dt><dd>Célula de carga 5 kg + HX711</dd></div><div><dt>Pinos iniciais</dt><dd>DOUT GPIO 3 · SCK GPIO 2</dd></div></dl>
+          <dl class="ficha"><div><dt>Fonte atual</dt><dd id="info-origem"></dd></div><div><dt>Tópico</dt><dd id="info-topico"></dd></div><div><dt>Versão do firmware</dt><dd id="info-firmware"></dd></div><div><dt>Sinal Wi-Fi</dt><dd id="info-wifi"></dd></div><div><dt>Horário informado pelo sensor</dt><dd id="info-sensor-hora"></dd></div><div><dt>Controlador (projeto)</dt><dd>ESP32</dd></div><div><dt>Sensor (projeto)</dt><dd>Célula de carga 5 kg + HX711</dd></div><div><dt>Pinos físicos</dt><dd>DOUT GPIO 16 · SCK GPIO 4 · LEDs GPIO 21, 22 e 23</dd></div></dl>
           <button type="button" class="botao primario" data-abrir-config>Configurar MQTT</button>
         </div>
       </article>
@@ -149,10 +149,10 @@
       <article class="cartao"><h3>Finalidade acadêmica</h3><p>Projeto de IoT desenvolvido para exposição no SIEPE (Seminário Integrado de Ensino, Pesquisa, Extensão e Inovação) do Instituto Federal do Pará. Ele mostra, em uma maquete, como um sensor físico pode enviar informações para uma interface digital em tempo quase real.</p></article>
       <article class="cartao"><h3>Como funciona</h3>
         <img class="diagrama" src="assets/images/illustrations/arquitetura.svg" alt="Fluxo: célula de carga, HX711, ESP32, broker MQTT e painel web">
-        <ol><li>A célula de carga, sob a maquete, se deforma levemente com o peso.</li><li>O HX711 amplifica e converte o sinal elétrico em números.</li><li>O ESP32 calcula a média de cinco leituras, o peso e o nível.</li><li>Os dados são publicados por MQTT, via Wi-Fi.</li><li>Este painel recebe as mensagens por WebSocket e se atualiza sozinho.</li></ol>
+        <ol><li>A célula de carga, sob a maquete, se deforma levemente com o peso.</li><li>O HX711 amplifica e converte o sinal elétrico em números.</li><li>O ESP32 calcula a média de cinco leituras e converte a massa de 0–300 g para o peso equivalente de 0–28 kg.</li><li>Os dados são publicados por MQTT, via Wi-Fi.</li><li>Este painel recebe as mensagens por WebSocket e se atualiza sozinho.</li></ol>
       </article>
       <article class="cartao"><h3>Componentes</h3><ul><li>Placa ESP32</li><li>Célula de carga de 5 kg</li><li>Módulo amplificador HX711</li><li>Estrutura e maquete do botijão</li></ul></article>
-      <article class="cartao atencao"><h3>Limitações importantes</h3><p>Esta montagem é uma maquete acadêmica e <strong>não é um equipamento certificado</strong> para monitorar botijões domésticos reais, nem detecta vazamentos de gás.</p><p>O valor exibido é o peso total sobre o sensor. Em um botijão real, o peso do recipiente (tara) precisa ser descontado antes de estimar o gás disponível.</p></article>
+      <article class="cartao atencao"><h3>Limitações importantes</h3><p>Esta montagem é uma maquete acadêmica e <strong>não é um equipamento certificado</strong> para monitorar botijões domésticos reais, nem detecta vazamentos de gás.</p><p>Apenas 0–300 g são medidos na maquete com pesos inertes. Os 0–28 kg exibidos são uma equivalência didática, não uma medição de GLP real.</p></article>
       <article class="cartao"><h3>Instalar no celular</h3><p id="como-instalar">No Android (Chrome), use o botão abaixo ou o menu ⋮ e “Instalar app”. No iPhone (Safari), toque em Compartilhar e “Adicionar à Tela de Início”.</p><button type="button" id="instalar" class="botao primario" hidden>Instalar aplicativo</button></article>
     </section>
 
@@ -190,3 +190,4 @@
   <script src="js/app.js"></script>
 </body>
 </html>
+

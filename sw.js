@@ -1,5 +1,5 @@
 /* Service Worker: busca na rede primeiro e usa o cache quando estiver offline. */
-const CACHE = 'balanca-sinalizadora-v1';
+const CACHE = 'balanca-sinalizadora-v2-300g-28kg';
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
   './css/style.css', './css/animations.css', './css/responsive.css',
@@ -35,3 +35,4 @@ self.addEventListener('fetch', e => {
       .then(r => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
   );
 });
+

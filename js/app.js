@@ -72,9 +72,9 @@
     if (A.resolver('falha')) A.informar('Leitura restabelecida', 'O sensor voltou a enviar leituras válidas.', origem);
     if (A.resolver('antigos')) A.informar('Dados atualizados', 'As leituras voltaram a chegar.', origem);
     if (leitura.status === 'BAIXO') {
-      A.abrir('baixo', 'critico', 'Nível baixo', 'Nível em ' + leitura.percentual + '% (' + P.kg(leitura.peso) + ' kg). Verifique o botijão.', origem);
+      A.abrir('baixo', 'critico', 'Nível baixo', 'Nível em ' + leitura.percentual + '% (' + P.kg(leitura.peso) + ' kg equivalentes). Verifique a miniatura.', origem);
     } else A.resolver('baixo');
-    if (leitura.sobrecarga) A.abrir('sobrecarga', 'aviso', 'Sobrecarga', 'Peso acima da referência de 5 kg.', origem);
+    if (leitura.sobrecarga) A.abrir('sobrecarga', 'aviso', 'Sobrecarga', 'Peso acima da referência da demonstração: 300 g ou 28 kg equivalentes.', origem);
     else A.resolver('sobrecarga');
     desenhar(); desenharDados();
   }
@@ -315,3 +315,4 @@
 
   iniciar();
 })(window);
+

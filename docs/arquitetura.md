@@ -2,11 +2,12 @@
 
 ```mermaid
 flowchart LR
-  M[Maquete do botijão] --> C[Célula de carga 5 kg]
+  M[Maquete 0–300 g] --> C[Célula de carga 5 kg]
   C --> H[HX711]
   H -->|DT / SCK| E[ESP32]
+  E -->|GPIO 21/22/23| D[LEDs]
   E -->|Wi-Fi · MQTT TCP/TLS| B[(Broker MQTT)]
-  B -->|MQTT sobre WebSocket| W[Painel web / PWA]
+  B -->|MQTT sobre WebSocket| W[Painel 0–28 kg / PWA]
   W --> L[(localStorage: histórico)]
   W --> V[Arquivo CSV]
 ```
@@ -36,3 +37,4 @@ flowchart LR
 4. Separar estado e histórico por dispositivo (hoje há um único estado).
 
 Caixa-d'água e outros dispositivos **não estão implementados**.
+

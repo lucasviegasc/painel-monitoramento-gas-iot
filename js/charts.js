@@ -12,7 +12,7 @@
     grafico = new global.Chart(canvas, {
       type: 'line',
       data: { labels: [], datasets: [{
-        label: 'Peso (kg)', data: [], borderColor: '#0b8f9c', borderWidth: 2.5,
+        label: 'Peso equivalente (kg)', data: [], borderColor: '#0b8f9c', borderWidth: 2.5,
         backgroundColor: 'rgba(25,184,196,.16)', fill: true, tension: .25, pointRadius: 0, pointHitRadius: 12
       }] },
       options: {
@@ -32,7 +32,7 @@
     const peso = metrica === 'peso';
     grafico.data.labels = pontos.map(p => hora(p.ts));
     grafico.data.datasets[0].data = pontos.map(p => peso ? p.peso : p.percentual);
-    grafico.data.datasets[0].label = peso ? 'Peso (kg)' : 'Nível (%)';
+    grafico.data.datasets[0].label = peso ? 'Peso equivalente (kg)' : 'Nível (%)';
     grafico.options.scales.y.max = peso ? BS.CONFIG.PESO_MAXIMO_KG : 100;
     grafico.options.scales.y.title.text = peso ? 'kg' : '%';
     grafico.update();
@@ -45,3 +45,4 @@
     instancia: () => grafico
   };
 })(window);
+

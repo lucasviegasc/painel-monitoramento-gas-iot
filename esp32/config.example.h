@@ -28,12 +28,14 @@ static const char MQTT_CERTIFICADO_CA[] = R"PEM(
 #define PUBLICAR_TOPICOS_INDIVIDUAIS 0   // 1 = publica também .../peso, .../percentual e .../status
 
 // ---------- HX711 e célula de carga ----------
-// Atenção: na placa ESP32 DevKit clássica o GPIO 3 é o RX da porta serial.
-// Se o upload falhar, desconecte o fio DT durante a gravação ou use outro pino (ex.: 16).
-#define HX711_PINO_DOUT   3
-#define HX711_PINO_SCK    2
+// Pinagem da placa física (não confundir com Wokwi: 18, 19, 25, 26, 27).
+#define HX711_PINO_DOUT   16
+#define HX711_PINO_SCK    4
+#define LED_AZUL          21
+#define LED_VERDE         22
+#define LED_VERMELHO      23
 #define FATOR_CALIBRACAO  420.0f     // contagens por GRAMA. Valor inicial: CALIBRE a sua montagem.
-#define PESO_MAXIMO_KG    5.0f       // referência da maquete
+// Escalas da demonstração: 300 g reais -> 28 kg equivalentes (fixadas no sketch).
 #define NUMERO_LEITURAS   5
 #define INTERVALO_MS      1000UL
 
@@ -44,3 +46,4 @@ static const char MQTT_CERTIFICADO_CA[] = R"PEM(
 // ---------- Relógio (NTP) ----------
 #define FUSO_SEGUNDOS     (-3 * 3600)   // Pará: UTC-3
 #define FUSO_TEXTO        "-03:00"
+

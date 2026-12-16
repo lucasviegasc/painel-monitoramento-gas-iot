@@ -7,7 +7,7 @@
 | `ifpa/balanca/gas/telemetria` | JSON | não | principal |
 | `ifpa/balanca/gas/conexao` | `online` / `offline` | sim | estado do ESP32 (última vontade) |
 | `ifpa/balanca/gas/peso` | número | não | opcional |
-| `ifpa/balanca/gas/percentual` | inteiro | não | opcional |
+| `ifpa/balanca/gas/percentual` | número | não | opcional |
 | `ifpa/balanca/gas/status` | `ALTO`, `ESTAVEL`, `BAIXO` | não | opcional |
 
 Os três últimos repetem o que já está no JSON. Por isso ficam desligados (`PUBLICAR_TOPICOS_INDIVIDUAIS 0`) e o painel não depende deles.
@@ -19,12 +19,16 @@ Veja [`examples/mqtt-payload.json`](../examples/mqtt-payload.json).
 | Campo | Obrigatório | Observação |
 |---|---|---|
 | `dispositivo` | sim | deve coincidir com o configurado no painel |
-| `peso` | sim | número, em kg |
+| `peso` | sim | peso equivalente em kg (0–28) |
+| `peso_real_g` | no novo firmware | massa física em gramas |
+| `peso_maximo_kg` | recomendado | 28 na nova escala; 5 na anterior |
 | `unidade` | não | se presente, deve ser `kg` |
 | `percentual`, `status` | não | o painel recalcula pelo peso |
 | `timestamp` | não | enviado quando o relógio NTP está ajustado |
 | `sobrecarga`, `rssi`, `firmware` | não | informações extras |
 | `simulado` | não | `true` marca a leitura como simulada |
+
+Para compatibilidade, sem os campos de escala, o painel interpreta `peso` como valor na escala anterior de 0–5 kg e converte por 28/5. O modo Wokwi anterior não precisa alterar a pinagem nem o firmware.
 
 Falha do sensor:
 
@@ -54,7 +58,7 @@ Crie o usuário com `mosquitto_passwd -c ARQUIVO_DE_SENHAS nome`. No painel: pro
 Em um broker seu, publique com a marca de simulação:
 
 ```
-mosquitto_pub -h SEU_BROKER -t ifpa/balanca/gas/telemetria -m '{"dispositivo":"balanca-gas-01","peso":3.2,"unidade":"kg","simulado":true}'
+mosquitto_pub -h SEU_BROKER -t ifpa/balanca/gas/telemetria -m '{"dispositivo":"balanca-gas-01","peso":14,"peso_real_g":150,"peso_maximo_kg":28,"unidade":"kg","simulado":true}'
 ```
 
 (acrescente porta, usuário, senha e TLS conforme o seu broker).
@@ -63,3 +67,4 @@ mosquitto_pub -h SEU_BROKER -t ifpa/balanca/gas/telemetria -m '{"dispositivo":"b
 - Use usuário e senha; dê ao usuário do painel permissão **somente de leitura**.
 - Qualquer pessoa com a senha do painel consegue usá-la: não a coloque no código nem em slides.
 - Em broker público sem senha, qualquer um pode publicar nos seus tópicos.
+

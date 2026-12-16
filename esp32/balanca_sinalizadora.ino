@@ -15,13 +15,34 @@
 #include <PubSubClient.h>
 #include <HX711.h>
 #include <time.h>
+#include <math.h>
 
 #if !__has_include("config.h")
   #error "Crie o arquivo config.h: copie config.example.h e preencha os seus dados."
 #endif
 #include "config.h"
 
-#define VERSAO_FIRMWARE "1.0.0"
+#define VERSAO_FIRMWARE "2.0.0-fisico"
+
+// Compatível com config.h existente: LED defaults da montagem física.
+// Não use estes pinos no Wokwi.
+#ifndef LED_AZUL
+#define LED_AZUL 21
+#endif
+#ifndef LED_VERDE
+#define LED_VERDE 22
+#endif
+#ifndef LED_VERMELHO
+#define LED_VERMELHO 23
+#endif
+constexpr float MAX_REAL_G = 300.0f;
+constexpr float MAX_SITE_KG = 28.0f;
+
+void apagarLEDs() {
+  digitalWrite(LED_AZUL, LOW);
+  digitalWrite(LED_VERDE, LOW);
+  digitalWrite(LED_VERMELHO, LOW);
+}
 
 const char TOPICO_TELEMETRIA[] = TOPICO_BASE "/telemetria";
 const char TOPICO_CONEXAO[]    = TOPICO_BASE "/conexao";
@@ -73,6 +94,8 @@ void iniciarSensor() {
 }
 
 bool zerarBalanca() {
+  apagarLEDs();
+  zeroDefinido = false;
   Serial.println(F("Zerando... mantenha a plataforma vazia e parada."));
   long media;
   if (!lerMedia(15, media)) {
@@ -85,7 +108,7 @@ bool zerarBalanca() {
   return true;
 }
 
-// Comandos pelo monitor serial:  t = zerar  |  c 1000 = calibrar com 1000 g sobre a plataforma
+// Comandos pelo monitor serial:  t = zerar  |  c 200 = calibrar com 200 g sobre a plataforma
 void tratarSerial() {
   if (!Serial.available()) return;
   String comando = Serial.readStringUntil('\n');
@@ -95,8 +118,8 @@ void tratarSerial() {
   } else if (comando.startsWith("c ")) {
     float gramas = comando.substring(2).toFloat();
     long media;
-    if (gramas <= 0 || gramas > PESO_MAXIMO_KG * 1000) {
-      Serial.println(F("Informe a massa conhecida em gramas (até 5000)."));
+    if (gramas <= 0 || gramas > MAX_REAL_G) {
+      Serial.println(F("Informe a massa conhecida em gramas (até 300)."));
     } else if (!zeroDefinido || !lerMedia(15, media)) {
       Serial.println(F("Zere a balança e verifique o sensor antes de calibrar."));
     } else {
@@ -160,30 +183,37 @@ bool horaAtual(char *texto, size_t tamanho) {
 }
 
 // ------------------------------------------------------------ Envio
-const char *classificar(int percentual) {
-  if (percentual >= 90) return "ALTO";
-  if (percentual <= 15) return "BAIXO";
-  return "ESTAVEL";
+const char *classificar(int massaG) {
+  if (massaG >= 271) return "ALTO";
+  if (massaG >= 48) return "ESTAVEL";
+  return "BAIXO";
 }
 
-void publicarLeitura(float pesoBruto) {
-  float peso = constrain(pesoBruto, 0.0f, PESO_MAXIMO_KG);
-  int percentual = (int)lroundf(peso / PESO_MAXIMO_KG * 100.0f);
-  const char *status = classificar(percentual);
+void publicarLeitura(float massaBrutaG) {
+  // O fator de calibração existente é em contagens por GRAMA.
+  // Arredondamos ao grama para definir exatamente as faixas solicitadas.
+  int massaG = (int)lroundf(constrain(massaBrutaG, 0.0f, MAX_REAL_G));
+  float peso = massaG * MAX_SITE_KG / MAX_REAL_G;
+  float percentual = massaG * 100.0f / MAX_REAL_G;
+  const char *status = classificar(massaG);
+
+  digitalWrite(LED_AZUL, massaG >= 271 ? HIGH : LOW);
+  digitalWrite(LED_VERDE, massaG >= 48 && massaG <= 270 ? HIGH : LOW);
+  digitalWrite(LED_VERMELHO, massaG < 48 ? HIGH : LOW);
 
   char quando[40] = "";
   char campoHora[56] = "";
   if (horaAtual(quando, sizeof(quando))) snprintf(campoHora, sizeof(campoHora), ",\"timestamp\":\"%s\"", quando);
 
-  // Valores um pouco negativos são enviados para o painel avisar que é preciso zerar.
-  float enviado = pesoBruto < -0.1f ? pesoBruto : peso;
   char json[384];
   snprintf(json, sizeof(json),
-    "{\"dispositivo\":\"%s\",\"peso\":%.3f,\"percentual\":%d,\"status\":\"%s\",\"unidade\":\"kg\","
-    "\"sobrecarga\":%s,\"rssi\":%d,\"firmware\":\"%s\"%s}",
-    DISPOSITIVO_ID, enviado, percentual, status,
-    pesoBruto > PESO_MAXIMO_KG ? "true" : "false", WiFi.RSSI(), VERSAO_FIRMWARE, campoHora);
+    "{\"dispositivo\":\"%s\",\"peso\":%.3f,\"peso_real_g\":%.3f,\"peso_maximo_kg\":28,"
+    "\"percentual\":%.2f,\"status\":\"%s\",\"unidade\":\"kg\","
+    "\"sobrecarga\":%s,\"rssi\":%d,\"firmware\":\"%s\",\"simulado\":false%s}",
+    DISPOSITIVO_ID, peso, massaBrutaG, percentual, status,
+    massaBrutaG > MAX_REAL_G ? "true" : "false", WiFi.RSSI(), VERSAO_FIRMWARE, campoHora);
 
+  Serial.printf("Massa medida: %.3f g | Nivel: %s | Peso equivalente: %.3f kg\n", massaBrutaG, status, peso);
   Serial.println(json);
   if (!mqtt.connected()) return;
   if (!mqtt.publish(TOPICO_TELEMETRIA, json)) Serial.println(F("Falha ao publicar a telemetria."));
@@ -191,13 +221,14 @@ void publicarLeitura(float pesoBruto) {
   char valor[16];
   snprintf(valor, sizeof(valor), "%.3f", peso);
   mqtt.publish(TOPICO_BASE "/peso", valor);
-  snprintf(valor, sizeof(valor), "%d", percentual);
+  snprintf(valor, sizeof(valor), "%.2f", percentual);
   mqtt.publish(TOPICO_BASE "/percentual", valor);
   mqtt.publish(TOPICO_BASE "/status", status);
 #endif
 }
 
 void publicarFalha() {
+  apagarLEDs();
   if (ultimoAvisoFalha != 0 && millis() - ultimoAvisoFalha < AVISO_FALHA_MS) return;
   ultimoAvisoFalha = millis();
   Serial.println(F("ERRO: HX711 sem leitura válida. Verifique VCC, GND, DT, SCK e a célula de carga."));
@@ -224,6 +255,10 @@ void setup() {
   delay(500);
   Serial.println(F("\nBalança Sinalizadora - IFPA Campus Bragança"));
 
+  pinMode(LED_AZUL, OUTPUT);
+  pinMode(LED_VERDE, OUTPUT);
+  pinMode(LED_VERMELHO, OUTPUT);
+  apagarLEDs();
   iniciarSensor();
   if (!balanca.wait_ready_timeout(2000)) Serial.println(F("HX711 não detectado. O sistema continuará tentando."));
   else Serial.println(F("HX711 detectado."));
@@ -271,7 +306,12 @@ void loop() {
     return;
   }
   long liquido = media - balanca.get_offset();
-  float pesoKg = (liquido / fatorCalibracao) / 1000.0f;
+  if (!isfinite(fatorCalibracao) || fabsf(fatorCalibracao) < 1.0f) {
+    publicarFalha();
+    return;
+  }
+  float massaG = liquido / fatorCalibracao;
   Serial.printf("Contagens (sem o zero): %ld\n", liquido);
-  publicarLeitura(pesoKg);
+  publicarLeitura(massaG);
 }
+

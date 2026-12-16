@@ -4,25 +4,23 @@
 
 ## Cálculo
 
-`percentual = arredondar(peso limitado entre 0 e 5 kg ÷ 5 × 100)`
+Na miniatura, o ESP32 arredonda a massa medida ao grama e limita a escala entre 0 e 300 g. O painel apresenta o peso equivalente:
 
-| Percentual | Situação |
-|---|---|
-| 90 a 100% | NÍVEL ALTO |
-| 16 a 89% | NÍVEL ESTÁVEL |
-| 0 a 15% | NÍVEL BAIXO (com alerta) |
+`peso equivalente (kg) = massa (g) × 28 ÷ 300`
 
-O painel recalcula percentual e status a partir do peso, para que os dois nunca se contradigam.
+`percentual = massa (g) ÷ 300 × 100`
 
-## Peso bruto × gás disponível
+| Massa medida | Percentual | Situação | LED |
+|---|---|---|---|
+| 271 a 300 g | acima de 90% até 100% | NÍVEL ALTO | Azul |
+| 48 a 270 g | 16% a 90% | NÍVEL ESTÁVEL | Verde |
+| 0 a 47 g | abaixo de 16% | NÍVEL BAIXO | Vermelho |
 
-O valor medido é o **peso total sobre o sensor** (depois da zeragem). Em um botijão real, o recipiente de aço pesa bastante mesmo vazio. A conta correta seria:
+O painel recalcula o percentual pelo peso equivalente enviado pelo firmware. O firmware informa a massa medida no campo `peso_real_g`, inclusive para diagnosticar sobrecarga. Mensagens antigas (0–5 kg) são convertidas proporcionalmente e identificadas; seus limites locais podem diferir da lógica atual.
 
-`gás (%) = (peso bruto − tara do recipiente) ÷ capacidade nominal de gás × 100`
+## Escala didática
 
-A tara costuma vir gravada no botijão. Essa adaptação **não está implementada** e exigiria outro sensor, estrutura mecânica adequada e cuidados de segurança. Uma célula de 5 kg não suporta um botijão doméstico.
-
-Na maquete, a plataforma é descontada pela zeragem, mas continua ocupando parte da capacidade física da célula.
+Use somente miniaturas impressas em 3D com pesos inertes. Os 28 kg são uma equivalência visual da demonstração, não uma medição de GLP. A plataforma é descontada pela zeragem; a massa da miniatura e seu preenchimento entram na leitura.
 
 ## Estados no modo ESP32
 
@@ -44,3 +42,4 @@ Nível baixo, perda de conexão, falha de leitura, dados desatualizados, sobreca
 ## Histórico
 
 Fica no navegador (até 3000 registros). Um registro é criado quando o status muda, o peso varia 0,05 kg ou passam 5 s. Cada um é marcado como **Real** ou **Simulado**. "Real" significa recebido por MQTT sem a marca `simulado`: o painel não tem como provar que o remetente é um equipamento físico. Proteja o broker com usuário e senha.
+
