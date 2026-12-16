@@ -234,6 +234,11 @@
       S.gravarMqtt(d); $('dialogo-config').close(); mudarModo('mqtt');
     };
 
+    // Os controles seguem a mesma escala usada pelo simulador.
+    ['demo-faixa', 'demo-numero'].forEach(id => {
+      $(id).min = 0;
+      $(id).max = BS.CONFIG.PESO_MAXIMO_KG;
+    });
     $('demo-faixa').oninput = e => BS.simulacao.definirPeso(Number(e.target.value));
     $('demo-numero').onchange = e => {
       if (e.target.value !== '') BS.simulacao.definirPeso(Number(e.target.value.replace(',', '.')));
