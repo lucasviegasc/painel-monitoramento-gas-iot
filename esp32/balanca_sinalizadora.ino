@@ -17,24 +17,56 @@
 #include <time.h>
 #include <math.h>
 
-#if !__has_include("config.h")
-  #error "Crie o arquivo config.h: copie config.example.h e preencha os seus dados."
-#endif
-#include "config.h"
+// Configuração única. Preencha seus dados de rede e calibre a balança aqui.
 
-#define VERSAO_FIRMWARE "2.0.0-fisico"
 
-// Compatível com config.h existente: LED defaults da montagem física.
-// Não use estes pinos no Wokwi.
-#ifndef LED_AZUL
-#define LED_AZUL 21
-#endif
-#ifndef LED_VERDE
-#define LED_VERDE 22
-#endif
-#ifndef LED_VERMELHO
-#define LED_VERMELHO 23
-#endif
+// ---------- Wi-Fi (o ESP32 usa redes de 2,4 GHz) ----------
+#define WIFI_SSID        "NOME_DA_SUA_REDE"
+#define WIFI_SENHA       "SENHA_DA_SUA_REDE"
+
+// ---------- Broker MQTT ----------
+#define MQTT_SERVIDOR    ""          // nome ou IP do broker (sem "mqtt://")
+#define MQTT_PORTA       8883        // 8883 = TLS | 1883 = sem TLS (rede local)
+#define MQTT_USUARIO     ""
+#define MQTT_SENHA       ""
+#define MQTT_USAR_TLS    1           // 1 = conexão criptografada
+#define MQTT_TLS_INSEGURO 0          // 1 = NÃO valida o certificado (somente para teste)
+
+// Certificado raiz (PEM) da autoridade que assinou o certificado do broker.
+// Cole as linhas entre os delimitadores. Veja esp32/README.md.
+static const char MQTT_CERTIFICADO_CA[] = R"PEM(
+)PEM";
+
+// ---------- Identificação e tópicos ----------
+#define DISPOSITIVO_ID    "balanca-gas-01"
+#define TOPICO_BASE       "ifpa/balanca/gas"
+#define PUBLICAR_TOPICOS_INDIVIDUAIS 0   // 1 = publica também .../peso, .../percentual e .../status
+
+// ---------- HX711 e célula de carga ----------
+// Pinagem da placa física.
+#define HX711_PINO_DOUT   16
+#define HX711_PINO_SCK    4
+#define LED_AZUL          21
+#define LED_VERDE         22
+#define LED_VERMELHO      23
+#define FATOR_CALIBRACAO  420.0f     // contagens por GRAMA. Valor inicial: CALIBRE a sua montagem.
+// Escalas da demonstração: 300 g reais -> 28 kg equivalentes (fixadas no sketch).
+#define NUMERO_LEITURAS   5
+#define INTERVALO_MS      1000UL
+
+// ---------- Zeragem ----------
+#define ZERAR_AO_LIGAR    1          // 1 = zera ao ligar (plataforma VAZIA)
+#define OFFSET_FIXO       0L         // usado quando ZERAR_AO_LIGAR = 0 (valor mostrado no monitor serial)
+
+// ---------- Relógio (NTP) ----------
+#define FUSO_SEGUNDOS     (-3 * 3600)   // Pará: UTC-3
+#define FUSO_TEXTO        "-03:00"
+
+
+
+#define VERSAO_FIRMWARE "2.1.0-fisico"
+
+// Pinagem exclusiva do ESP32 DevKit V1 físico.
 constexpr float MAX_REAL_G = 300.0f;
 constexpr float MAX_SITE_KG = 28.0f;
 
@@ -128,7 +160,7 @@ void tratarSerial() {
         Serial.println(F("Variação muito pequena. A massa está sobre a plataforma?"));
       } else {
         fatorCalibracao = novo;
-        Serial.printf("Novo fator: %.3f  -> copie para FATOR_CALIBRACAO em config.h\n", novo);
+        Serial.printf("Novo fator: %.3f  -> copie para FATOR_CALIBRACAO neste sketch\n", novo);
       }
     }
   }
