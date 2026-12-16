@@ -2,8 +2,8 @@
 (function (global) {
   'use strict';
   const BS = global.BS || (global.BS = {});
-  const INICIAL = 3.2;
-  const PASSO = 0.08;   // kg por segundo nas simulações de subida e descida
+  const INICIAL = BS.CONFIG.PESO_MAXIMO_KG * 0.64;
+  const PASSO = BS.CONFIG.PESO_MAXIMO_KG * 0.016;   // kg por segundo nas simulações de subida e descida
   let peso = INICIAL, direcao = 'parado', pausado = false, temporizador = null;
   let aoLer = function () {}, aoMudar = function () {};
 
@@ -41,3 +41,4 @@
     estado
   };
 })(window);
+

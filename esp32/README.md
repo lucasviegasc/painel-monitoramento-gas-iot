@@ -19,19 +19,22 @@ HX711 → ESP32:
 |---|---|
 | VCC | 3V3 |
 | GND | GND |
-| DT (DOUT) | GPIO 3 |
-| SCK | GPIO 2 |
+| DT (DOUT) | RX2 / GPIO 16 |
+| SCK | D4 / GPIO 4 |
 
 ![Ligação do sensor](../assets/images/illustrations/sensor.svg)
 
-### Atenção aos GPIOs 3 e 2
+### LEDs (placa física)
 
-Na placa **ESP32 DevKit clássica**:
+| LED | GPIO | Nível da miniatura |
+|---|---|---|
+| Azul | 21 | 271–300 g |
+| Verde | 22 | 48–270 g |
+| Vermelho | 23 | 0–47 g |
 
-- **GPIO 3 é o RX da porta serial (USB).** Se o upload falhar, desconecte o fio DT, grave e reconecte. Com DT no GPIO 3 o monitor serial **mostra** mensagens, mas **não recebe comandos**.
-- **GPIO 2** é um pino de inicialização (*strapping*) e costuma acender o LED da placa.
+Use resistor em série para cada LED e cátodo no GND comum. Confira os nomes dos pinos na sua placa. Esta pinagem é exclusiva do ESP32 DevKit V1 físico; as ligações anteriores do Wokwi são independentes.
 
-Recomendação: se puder escolher, ligue DT no **GPIO 16** e SCK no **GPIO 4** e altere `HX711_PINO_DOUT` e `HX711_PINO_SCK` no `config.h` (em placas com PSRAM, o GPIO 16 não está livre). Em outros modelos (C3, S2, S3), confira a pinagem da sua placa.
+O firmware envia a equivalência de 0–28 kg e a massa real da miniatura (0–300 g na faixa nominal). Ao atualizar, mantenha as configurações de Wi-Fi, broker, tópico, TLS e identificação do seu `config.h`. Atualize os pinos conforme a tabela e calibre o fator em contagens por grama.
 
 ## Instalação
 
@@ -64,3 +67,4 @@ Procedimento: [../docs/calibracao.md](../docs/calibracao.md).
 
 Nem todo defeito da célula de carga é detectável por software: se o peso variar sozinho, revise as ligações.
 O Wi-Fi e o MQTT reconectam automaticamente. Redes com tela de login (portal cativo) não funcionam com o ESP32; para a exposição, considere um roteador próprio ou o ponto de acesso do celular.
+

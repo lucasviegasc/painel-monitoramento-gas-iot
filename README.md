@@ -8,10 +8,10 @@
 ## Descrição
 Sistema de monitoramento de peso com Internet das Coisas: um ESP32 lê uma célula de carga sob a maquete de um botijão de gás e envia os dados por MQTT a um aplicativo web instalável (PWA). Projeto destinado à exposição no SIEPE (Seminário Integrado de Ensino, Pesquisa, Extensão e Inovação) do IFPA.
 
-> ⚠️ Maquete acadêmica de 5 kg. **Não é equipamento certificado** para botijões reais e não detecta vazamentos.
+> ⚠️ Maquete acadêmica com massa de 0–300 g e escala visual equivalente de 0–28 kg. Use somente miniaturas com pesos inertes. **Não é equipamento certificado** para botijões reais e não detecta vazamentos.
 
 ## Objetivos
-- Medir o peso e estimar o nível em relação a 5 kg.
+- Medir o peso e estimar o nível em relação a 300 g e exibir a equivalência proporcional de até 28 kg.
 - Mostrar situação, histórico, gráfico e alertas em celular e computador.
 - Demonstrar a cadeia sensor → microcontrolador → rede → interface.
 - Deixar a arquitetura aberta a outros reservatórios.
@@ -23,7 +23,13 @@ Acompanhar o consumo ajuda a evitar que um recipiente acabe sem aviso. O projeto
 ![Sensor](assets/images/illustrations/sensor.svg)
 ![ESP32](assets/images/illustrations/esp32.svg)
 
-Faixas: **Alto** 90–100% · **Estável** 16–89% · **Baixo** 0–15%.
+| Massa da maquete | Peso equivalente no painel | Nível | LED |
+|---|---|---|---|
+| 271–300 g | 25,293–28 kg | Alto | Azul |
+| 48–270 g | 4,480–25,200 kg | Estável | Verde |
+| 0–47 g | 0–4,387 kg | Baixo | Vermelho |
+
+Conversão: peso equivalente (kg) = massa (g) × 28 / 300. A massa física é arredondada ao grama para classificação. Os 28 kg representam uma escala didática, não a massa medida de gás. O Wokwi anterior permanece independente: mensagens da escala de 0–5 kg são convertidas proporcionalmente no painel e identificadas.
 
 ## Recursos
 - Cinco telas: Início, Monitoramento, Dispositivos, Alertas e Sobre.
@@ -76,13 +82,14 @@ O fator 420 é inicial, não definitivo. Siga [docs/calibracao.md](docs/calibrac
 Tópico principal `ifpa/balanca/gas/telemetria` (JSON) e `ifpa/balanca/gas/conexao`. Detalhes em [docs/mqtt.md](docs/mqtt.md).
 
 ## Testes realizados
-Regras de negócio (Node), interface em larguras de 320 a 1366 px no Chromium, demonstração, alertas, CSV, MQTT com broker local e mensagens de teste, manifest/instalabilidade e recarga offline. **Não testados:** hardware, broker na nuvem, aparelhos físicos, Safari/Firefox e o site já publicado no GitHub Pages.
+Nesta atualização: testes automatizados da conversão e limites, validação MQTT e histórico (Node). Testes relatados na versão anterior: interface em larguras de 320 a 1366 px no Chromium, demonstração, alertas, CSV, MQTT com broker local e mensagens de teste, manifest/instalabilidade e recarga offline. **Não testados:** hardware, broker na nuvem, aparelhos físicos, Safari/Firefox e o site já publicado no GitHub Pages.
 
 ## Limitações
-Peso bruto (sem tara de botijão real); histórico só no navegador; alertas apenas com o app aberto; um único dispositivo; QoS 0 na telemetria.
+Escala didática (não mede GLP real); histórico só no navegador; alertas apenas com o app aberto; um único dispositivo; QoS 0 na telemetria.
 
 ## Expansão
 Caixa-d'água e reservatórios, vários dispositivos, notificações push, banco de dados em servidor, desconto de tara, estimativa de autonomia.
 
 ## Licença
 Código sob [MIT](LICENSE). A logomarca do IFPA pertence à instituição e não é coberta por essa licença. Chart.js e MQTT.js (MIT) e as fontes Sora e Manrope (OFL) mantêm suas licenças nas respectivas pastas.
+
